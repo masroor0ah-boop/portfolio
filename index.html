@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Ember & Ash — Fine Dining</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --black: #0a0806;
+      --deep: #110e0a;
+      --charcoal: #1c1712;
+      --ember: #c0622a;
+      --gold: #b8965a;
+      --cream: #f0e6d3;
+      --muted: #8a7a68;
+      --font-serif: 'Cormorant Garamond', serif;
+      --font-sans: 'Montserrat', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--cream);
+      font-family: var(--font-sans);
+      cursor: none;
+      overflow-x: hidden;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      width: 8px; height: 8px;
+      background: var(--ember);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 0.15s ease;
+      transform: translate(-50%, -50%);
+    }
+    .cursor-ring {
+      width: 32px; height: 32px;
+      border: 1px solid rgba(192,98,42,0.5);
+      border-radius: 50%;
+      position: fixed;
+      pointer-events: none;
+      z-index: 9998;
+      transition: transform 0.08s linear, width 0.2s, height 0.2s, opacity 0.2s;
+      transform: translate(-50%, -50%);
+    }
+
+    /* NAV */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 2rem 4rem;
+      background: linear-gradient(to bottom, rgba(10,8,6,0.95), transparent);
+    }
+    .nav-logo {
+      font-family: var(--font-serif);
+      font-size: 1.4rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      color: var(--gold);
+      text-decoration: none;
+    }
+    .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+    .nav-links a {
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: var(--cream); }
+
+    /* HERO */
+    .hero {
+      position: relative;
+      height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute; inset: 0;
+      background:
+        radial-gradient(ellipse at 60% 50%, rgba(192,98,42,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse at 20% 80%, rgba(184,150,90,0.07) 0%, transparent 50%),
+        var(--black);
+    }
+    .hero-bg::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.4;
+    }
+    .hero-content {
+      position: relative; z-index: 1;
+      text-align: center;
+      animation: fadeUp 1.4s ease both;
+    }
+    .hero-eyebrow {
+      font-size: 0.6rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--ember);
+      margin-bottom: 1.5rem;
+      opacity: 0;
+      animation: fadeUp 1s ease 0.3s both;
+    }
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(5rem, 12vw, 10rem);
+      font-weight: 300;
+      line-height: 0.9;
+      letter-spacing: -0.02em;
+      color: var(--cream);
+      opacity: 0;
+      animation: fadeUp 1s ease 0.5s both;
+    }
+    .hero-title em {
+      font-style: italic;
+      color: var(--gold);
+    }
+    .hero-sub {
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2rem;
+      opacity: 0;
+      animation: fadeUp 1s ease 0.8s both;
+    }
+    .hero-cta {
+      margin-top: 3.5rem;
+      opacity: 0;
+      animation: fadeUp 1s ease 1s both;
+    }
+    .btn {
+      display: inline-block;
+      padding: 1rem 2.5rem;
+      border: 1px solid var(--ember);
+      color: var(--cream);
+      text-decoration: none;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      transition: background 0.3s, color 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: var(--ember);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+      z-index: -1;
+    }
+    .btn:hover::before { transform: scaleX(1); }
+
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+      opacity: 0;
+      animation: fadeIn 1s ease 1.5s both;
+    }
+    .scroll-hint span {
+      font-size: 0.55rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .scroll-line {
+      width: 1px; height: 50px;
+      background: linear-gradient(to bottom, var(--ember), transparent);
+      animation: scrollPulse 2s ease infinite;
+    }
+
+    /* DIVIDER */
+    .divider {
+      display: flex; align-items: center; gap: 1.5rem;
+      padding: 0 4rem;
+      margin: 1rem 0;
+    }
+    .divider-line { flex: 1; height: 1px; background: rgba(184,150,90,0.2); }
+    .divider-icon { color: var(--gold); font-size: 1rem; }
+
+    /* ABOUT */
+    .about {
+      padding: 8rem 4rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6rem;
+      align-items: center;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    .about-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--ember);
+      margin-bottom: 1.5rem;
+    }
+    .about-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 300;
+      line-height: 1.15;
+      margin-bottom: 2rem;
+    }
+    .about-title em { font-style: italic; color: var(--gold); }
+    .about-text {
+      font-size: 0.85rem;
+      line-height: 1.9;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .about-visual {
+      position: relative;
+      height: 500px;
+    }
+    .about-card {
+      position: absolute;
+      border: 1px solid rgba(184,150,90,0.15);
+      background: var(--charcoal);
+    }
+    .about-card-main {
+      inset: 0 3rem 3rem 0;
+      display: flex; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .about-card-main-inner {
+      width: 100%; height: 100%;
+      background:
+        radial-gradient(ellipse at 40% 60%, rgba(192,98,42,0.25) 0%, transparent 65%),
+        var(--deep);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .plate-icon {
+      font-size: 6rem;
+      opacity: 0.15;
+      filter: grayscale(1);
+    }
+    .about-card-accent {
+      width: 160px; height: 160px;
+      bottom: 0; right: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 0.25rem;
+      background: var(--ember);
+    }
+    .about-card-accent .num {
+      font-family: var(--font-serif);
+      font-size: 3rem;
+      font-weight: 300;
+      color: var(--cream);
+      line-height: 1;
+    }
+    .about-card-accent .lbl {
+      font-size: 0.55rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: rgba(240,230,211,0.7);
+    }
+
+    /* MENU */
+    .menu-section {
+      padding: 8rem 4rem;
+      background: var(--deep);
+      position: relative;
+    }
+    .menu-section::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      opacity: 0.3;
+    }
+    .section-header {
+      text-align: center;
+      margin-bottom: 5rem;
+    }
+    .section-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--ember);
+      margin-bottom: 1rem;
+      display: block;
+    }
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 300;
+      font-style: italic;
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: rgba(184,150,90,0.1);
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .menu-item {
+      background: var(--deep);
+      padding: 2.5rem;
+      transition: background 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .menu-item::before {
+      content: '';
+      position: absolute; bottom: 0; left: 0;
+      width: 0; height: 1px;
+      background: var(--ember);
+      transition: width 0.4s ease;
+    }
+    .menu-item:hover { background: var(--charcoal); }
+    .menu-item:hover::before { width: 100%; }
+    .menu-item-tag {
+      font-size: 0.55rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--ember);
+      margin-bottom: 0.75rem;
+    }
+    .menu-item-name {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 400;
+      margin-bottom: 0.75rem;
+    }
+    .menu-item-desc {
+      font-size: 0.78rem;
+      line-height: 1.7;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+    .menu-item-price {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    /* RESERVATION */
+    .reservation {
+      padding: 8rem 4rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .reservation::before {
+      content: '';
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(192,98,42,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .reservation-title {
+      font-family: var(--font-serif);
+      font-size: clamp(3rem, 7vw, 6rem);
+      font-weight: 300;
+      line-height: 1.1;
+      margin-bottom: 1.5rem;
+    }
+    .reservation-title em { font-style: italic; color: var(--gold); }
+    .reservation-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      margin-bottom: 3rem;
+    }
+    .reservation-form {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      max-width: 700px;
+      margin: 0 auto 2rem;
+    }
+    .form-field {
+      flex: 1;
+      min-width: 160px;
+      background: var(--charcoal);
+      border: 1px solid rgba(184,150,90,0.2);
+      color: var(--cream);
+      padding: 1rem 1.25rem;
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      outline: none;
+      transition: border-color 0.3s;
+    }
+    .form-field::placeholder { color: var(--muted); }
+    .form-field:focus { border-color: var(--ember); }
+
+    /* FOOTER */
+    footer {
+      border-top: 1px solid rgba(184,150,90,0.15);
+      padding: 3rem 4rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--black);
+    }
+    .footer-logo {
+      font-family: var(--font-serif);
+      font-size: 1.2rem;
+      font-weight: 300;
+      color: var(--gold);
+      letter-spacing: 0.1em;
+    }
+    .footer-info {
+      text-align: center;
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.8;
+      letter-spacing: 0.05em;
+    }
+    .footer-links {
+      display: flex; gap: 1.5rem;
+    }
+    .footer-links a {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+    .footer-links a:hover { color: var(--cream); }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes scrollPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* Scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.2s; }
+    .reveal-delay-3 { transition-delay: 0.3s; }
+    .reveal-delay-4 { transition-delay: 0.4s; }
+    .reveal-delay-5 { transition-delay: 0.5s; }
+
+    @media (max-width: 768px) {
+      nav { padding: 1.5rem 2rem; }
+      .nav-links { display: none; }
+      .about { grid-template-columns: 1fr; padding: 5rem 2rem; gap: 3rem; }
+      .about-visual { height: 300px; }
+      .menu-section, .reservation { padding: 5rem 2rem; }
+      .menu-grid { grid-template-columns: 1fr; }
+      footer { flex-direction: column; gap: 1.5rem; text-align: center; padding: 2rem; }
+      .footer-links { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- NAV -->
+  <nav>
+    <a href="#" class="nav-logo">Ember & Ash</a>
+    <ul class="nav-links">
+      <li><a href="#about">Our Story</a></li>
+      <li><a href="#menu">Menu</a></li>
+      <li><a href="#reserve">Reserve</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <p class="hero-eyebrow">Est. 2019 · New York City</p>
+      <h1 class="hero-title">Ember<br/><em>&amp; Ash</em></h1>
+      <p class="hero-sub">Where fire meets finesse</p>
+      <div class="hero-cta">
+        <a href="#reserve" class="btn">Reserve a Table</a>
+      </div>
+    </div>
+    <div class="scroll-hint">
+      <span>Scroll</span>
+      <div class="scroll-line"></div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about" id="about">
+    <div>
+      <p class="about-label reveal">Our Philosophy</p>
+      <h2 class="about-title reveal reveal-delay-1">Crafted in<br/><em>darkness,</em><br/>served in light</h2>
+      <p class="about-text reveal reveal-delay-2">Ember & Ash was born from an obsession with fire — the alchemy that transforms raw ingredients into something transcendent. Every dish is a meditation on heat, timing, and restraint.</p>
+      <p class="about-text reveal reveal-delay-3">Our open-flame kitchen is the heart of everything. Chef Marcus Reid and his team work in concert with wood, smoke, and ember to create tasting menus that change with the season and the harvest.</p>
+      <a href="#menu" class="btn reveal reveal-delay-4" style="margin-top:1rem;">Explore the Menu</a>
+    </div>
+    <div class="about-visual reveal reveal-delay-2">
+      <div class="about-card about-card-main">
+        <div class="about-card-main-inner">
+          <span class="plate-icon">🔥</span>
+        </div>
+      </div>
+      <div class="about-card about-card-accent">
+        <span class="num">12</span>
+        <span class="lbl">Courses</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider">
+    <div class="divider-line"></div>
+    <div class="divider-icon">✦</div>
+    <div class="divider-line"></div>
+  </div>
+
+  <!-- MENU -->
+  <section class="menu-section" id="menu">
+    <div class="section-header">
+      <span class="section-label reveal">Signature Dishes</span>
+      <h2 class="section-title reveal reveal-delay-1">Tonight's Selection</h2>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-item reveal">
+        <div class="menu-item-tag">Starter</div>
+        <div class="menu-item-name">Charred Oyster</div>
+        <div class="menu-item-desc">Wood-fired with smoked bone marrow butter, sea herb oil, and black garlic ash.</div>
+        <div class="menu-item-price">$24</div>
+      </div>
+      <div class="menu-item reveal reveal-delay-1">
+        <div class="menu-item-tag">Starter</div>
+        <div class="menu-item-name">Ember Beef Tartare</div>
+        <div class="menu-item-desc">Wagyu hand-cut, smoked egg yolk, capers cured in ember oil, rye tuile.</div>
+        <div class="menu-item-price">$32</div>
+      </div>
+      <div class="menu-item reveal reveal-delay-2">
+        <div class="menu-item-tag">Starter</div>
+        <div class="menu-item-name">Ash-Roasted Beet</div>
+        <div class="menu-item-desc">Slow-buried golden beets, whipped ash goat cheese, candied walnut, bitter honey.</div>
+        <div class="menu-item-price">$19</div>
+      </div>
+      <div class="menu-item reveal reveal-delay-1">
+        <div class="menu-item-tag">Main</div>
+        <div class="menu-item-name">Dry-Aged Duck</div>
+        <div class="menu-item-desc">40-day dry-aged Muscovy, open-flame rendered, cherry reduction, charred leek.</div>
+        <div class="menu-item-price">$68</div>
+      </div>
+      <div class="menu-item reveal reveal-delay-2">
+        <div class="menu-item-tag">Main</div>
+        <div class="menu-item-name">Coal-Black Cod</div>
+        <div class="menu-item-desc">Miso-glazed black cod, squid ink risotto, fennel ash, yuzu beurre blanc.</div>
+        <div class="menu-item-price">$58</div>
+      </div>
+      <div class="menu-item reveal reveal-delay-3">
+        <div class="menu-item-tag">Main</div>
+        <div class="menu-item-name">Tomahawk Ribeye</div>
+        <div class="menu-item-desc">42oz prime tomahawk, reverse-seared over applewood, bone marrow, chimichurri ember.</div>
+        <div class="menu-item-price">$145</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESERVATION -->
+  <section class="reservation" id="reserve">
+    <h2 class="reservation-title reveal">Join us for<br/><em>an evening</em></h2>
+    <p class="reservation-sub reveal reveal-delay-1">Reservations recommended · Private dining available</p>
+    <div class="reservation-form reveal reveal-delay-2">
+      <input class="form-field" type="text" placeholder="Your Name" />
+      <input class="form-field" type="date" />
+      <input class="form-field" type="number" placeholder="Guests" min="1" max="20"/>
+    </div>
+    <a href="#" class="btn reveal reveal-delay-3">Request Reservation</a>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">Ember & Ash</div>
+    <div class="footer-info">
+      14 Mercer Street, New York, NY 10013<br/>
+      Tue–Sat: 6pm – 11pm · +1 (212) 555-0192
+    </div>
+    <div class="footer-links">
+      <a href="#">Instagram</a>
+      <a href="#">OpenTable</a>
+      <a href="#">Contact</a>
+    </div>
+  </footer>
+
+  <script>
+    // Custom cursor
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx + 'px';
+      cursor.style.top = my + 'px';
+    });
+
+    function animateRing() {
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px';
+      ring.style.top = ry + 'px';
+      requestAnimationFrame(animateRing);
+    }
+    animateRing();
+
+    document.querySelectorAll('a, button, input').forEach(el => {
+      el.addEventListener('mouseenter', () => {
+        cursor.style.transform = 'translate(-50%,-50%) scale(2.5)';
+        ring.style.opacity = '0';
+      });
+      el.addEventListener('mouseleave', () => {
+        cursor.style.transform = 'translate(-50%,-50%) scale(1)';
+        ring.style.opacity = '1';
+      });
+    });
+
+    // Scroll reveal
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.1 });
+    reveals.forEach(r => observer.observe(r));
+  </script>
+</body>
+</html>
